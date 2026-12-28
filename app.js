@@ -89,7 +89,7 @@ function ligarPixel(){if(!config.pixel||window.fbq)return;!function(f,b,e,v,n,t,
 const im=$('#imersivo'),palco=$('.palco',im)||im.querySelector('.palco'),comsom=$('#comsom'),barraI=im.querySelector('.barra i'),casaV=v.parentNode,irmaoV=v.nextSibling
 const VISTO='autor_vsl_visto'
 const visto=()=>{try{return localStorage.getItem(VISTO)==='1'}catch{return false}}
-function soltar(){if(!document.body.classList.contains('preso'))return;document.body.classList.remove('preso');im.hidden=true;casaV.insertBefore(v,irmaoV);v.controls=true;try{localStorage.setItem(VISTO,'1')}catch{};['scroll','wheel','touchmove'].forEach(t=>removeEventListener(t,abrir));$('#processo').scrollIntoView({behavior:'smooth'})}
+function soltar(){if(!document.body.classList.contains('preso'))return;document.body.classList.remove('preso');im.hidden=true;casaV.insertBefore(v,irmaoV);v.controls=true;try{localStorage.setItem(VISTO,'1')}catch{};['scroll','wheel','touchmove'].forEach(t=>removeEventListener(t,abrir));v.pause();v.currentTime=0;$('#portfolio').scrollIntoView({behavior:'smooth'})}
 function abrir(e){if(visto()||!config.video||v.error||!im.hidden||(e&&e.type==='scroll'&&scrollY<30)||(e&&e.type==='wheel'&&e.deltaY<=0))return;palco.append(v);v.controls=false;im.hidden=false;comsom.hidden=!v.muted;v.play().catch(()=>{comsom.hidden=false})}
 if(config.video&&config.bloquear!==false&&!visto()){document.body.classList.add('preso');['scroll','wheel','touchmove'].forEach(t=>addEventListener(t,abrir,{passive:true}))  // com a página presa pode não haver scroll: wheel/touch também abrem
 comsom.onclick=()=>{v.muted=false;v.volume=1;v.play();comsom.hidden=true;track('ViewContent')}
