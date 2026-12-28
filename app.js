@@ -104,3 +104,14 @@ const CONS='autor_cookies',escolha=(()=>{try{return localStorage.getItem(CONS)}c
 if(escolha==='sim')ligarPixel()
 else if(!escolha&&config.pixel){document.body.insertAdjacentHTML('beforeend','<div id="cookies" role="dialog" aria-label="Cookies"><p>Usamos cookies de medição (Meta) para saber se os nossos anúncios funcionam. Pode aceitar ou recusar.</p><div class="row"><button class="cta" data-c="sim">Aceitar</button><button class="cta" data-c="nao">Recusar</button></div></div>')
 all('#cookies [data-c]').forEach(b=>b.onclick=()=>{try{localStorage.setItem(CONS,b.dataset.c)}catch{};$('#cookies').remove();if(b.dataset.c==='sim')ligarPixel()})}
+// 28/12: "continuar de onde parei" — guarda o ponto da VSL e oferece retomar ao voltar
+const PONTO='autor_vsl_t',retomar=$('#retomar'),mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+let guardado=0;try{guardado=+localStorage.getItem(PONTO)||0}catch{}
+let ultimoG=0
+v.addEventListener('timeupdate',()=>{if(!v.muted&&v.currentTime-ultimoG>2||v.currentTime<ultimoG){ultimoG=v.currentTime;try{localStorage.setItem(PONTO,v.currentTime.toFixed(1))}catch{}}})
+v.addEventListener('ended',()=>{try{localStorage.removeItem(PONTO)}catch{}})
+function tocarDe(t){v.muted=false;v.volume=1;if(t)v.currentTime=t;retomar.hidden=true;comsom.hidden=true;v.play().catch(()=>{comsom.hidden=false});track('ViewContent')}
+if(guardado>10&&!visto()){$('#continuar').textContent='▶ Continuar de onde parei ('+mmss(guardado)+')'
+$('#continuar').onclick=()=>tocarDe(guardado);$('#reiniciar').onclick=()=>tocarDe(0.01)
+const abrirAntes=abrir;abrir=function(e){abrirAntes(e);if(!im.hidden&&retomar.hidden&&v.muted){retomar.hidden=false;comsom.hidden=true;v.pause()}}
+;['scroll','wheel','touchmove'].forEach(t=>{removeEventListener(t,abrirAntes);addEventListener(t,abrir,{passive:true})})}
