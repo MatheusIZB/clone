@@ -1,7 +1,7 @@
 window.AUTOR = {
-  whatsapp: '5511975912060',
+  whatsapp: '351932966085',
   video: 'media/vsl.mp4',
   demonstracao: '', // Opcional: 'media/demonstracao.mp4'
-  pixel: '', // ID do Pixel da Meta (tráfego pago) — vazio = desligado
+  pixel: '805472612057431', // Ms Resolve Pixel (a conta só deixa 1 pixel via API) — eventos separados pelo URL /clone/
   supabase: { url: 'https://ghqxlycouzcvtwxojrxz.supabase.co', key: 'sb_publishable_i_drjCxZPceojo4tSdAFtw_shrXATCb' }
 }

@@ -68,18 +68,39 @@ const val=id=>$('#'+id).value.trim()
 phone.oninput=()=>phone.setCustomValidity('')
 form.onsubmit=e=>{
 e.preventDefault()
-if(step===0){let digits=phone.value.replace(/\D/g,'');phone.setCustomValidity(/^(?:55)?[1-9]\d{9,10}$/.test(digits)&&/^[\d ()+.-]+$/.test(phone.value)?'':'Informe o telefone com DDD.')}
+if(step===0){let digits=phone.value.replace(/\D/g,'');phone.setCustomValidity((/^(?:351)?9\d{8}$/.test(digits)||/^\d{10,15}$/.test(digits))&&/^[\d ()+.-]+$/.test(phone.value)?'':'Indique o telemóvel (ex.: 912 345 678).')}
 if(step===2)msg.setCustomValidity(msg.value.trim()?'':'Escreva sua mensagem.')
 for(const el of panels[step].elements)if(!el.reportValidity())return
 if(step===2){track('Contact');window.open(wa(msg.value.trim()),'_blank','noopener,noreferrer');return}
 if(step===1){
-const q=val('clientes')!=='Estou começando agora'&&val('investimento')!=='Até R$ 500'&&val('decisor')!=='Outra pessoa decide'
+const q=val('clientes')!=='Estou começando agora'&&val('investimento')!=='Até €200'&&val('decisor')!=='Outra pessoa decide'
 salvar(q)
 if(!q){panels.forEach(e=>e.hidden=true);fora.hidden=false;$('#title').textContent='Obrigado, '+val('name').split(' ')[0]+'!';$('#next').hidden=true;$('progress').value=3;return}
 track('Lead')
-let m=['Oi, Matheus! Sou '+val('name')+' e quero agendar a conversa sobre o clone e o meu primeiro vídeo grátis.','Área: '+val('area'),'Clientes por mês: '+val('clientes'),'Faturamento: '+val('faturamento'),'Investimento mensal: '+val('investimento'),'Decisão: '+val('decisor'),'Início: '+val('when'),'WhatsApp: '+phone.value,val('email')&&'E-mail: '+val('email'),val('ig')&&'Instagram: '+val('ig')].filter(Boolean).join('\n');if(m!==previous){msg.value=m;previous=m}}
+let m=['Oi, Matheus! Sou '+val('name')+' e quero agendar a conversa sobre o clone e o meu primeiro vídeo grátis.','Área: '+val('area'),'Clientes por mês: '+val('clientes'),'Faturação: '+val('faturamento'),'Investimento mensal: '+val('investimento'),'Decisão: '+val('decisor'),'Início: '+val('when'),'WhatsApp: '+phone.value,val('email')&&'E-mail: '+val('email'),val('ig')&&'Instagram: '+val('ig')].filter(Boolean).join('\n');if(m!==previous){msg.value=m;previous=m}}
 show(step+1)}
 // 28/12: cada resposta fica guardada (Supabase clone_leads, só INSERT) — tráfego pago mede quem chega e quem qualifica
 function salvar(q){if(!config.supabase)return;fetch(config.supabase.url+'/rest/v1/clone_leads',{method:'POST',keepalive:true,headers:{apikey:config.supabase.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({nome:val('name'),whatsapp:phone.value.trim(),email:val('email')||null,instagram:val('ig')||null,area:val('area'),clientes:val('clientes'),faturamento:val('faturamento'),investimento:val('investimento'),decisor:val('decisor'),quando:val('when'),qualificado:q,origem:(location.search+' '+document.referrer).slice(0,300)})}).catch(()=>{})}
 function track(ev){window.fbq&&fbq('track',ev)}
-if(config.pixel){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',config.pixel);fbq('track','PageView')}
+function ligarPixel(){if(!config.pixel||window.fbq)return;!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',config.pixel);fbq('track','PageView')}
+
+// 28/12: VSL imersiva — ao primeiro scroll abre em ecrã inteiro; o resto da página abre quando o vídeo acaba.
+// O som só pode ligar com um toque (regra dos browsers), por isso o botão "Ver com som".
+const im=$('#imersivo'),palco=$('.palco',im)||im.querySelector('.palco'),comsom=$('#comsom'),barraI=im.querySelector('.barra i'),casaV=v.parentNode,irmaoV=v.nextSibling
+const VISTO='autor_vsl_visto'
+const visto=()=>{try{return localStorage.getItem(VISTO)==='1'}catch{return false}}
+function soltar(){if(!document.body.classList.contains('preso'))return;document.body.classList.remove('preso');im.hidden=true;casaV.insertBefore(v,irmaoV);v.controls=true;try{localStorage.setItem(VISTO,'1')}catch{};['scroll','wheel','touchmove'].forEach(t=>removeEventListener(t,abrir));$('#processo').scrollIntoView({behavior:'smooth'})}
+function abrir(e){if(visto()||!config.video||v.error||!im.hidden||(e&&e.type==='scroll'&&scrollY<30)||(e&&e.type==='wheel'&&e.deltaY<=0))return;palco.append(v);v.controls=false;im.hidden=false;comsom.hidden=!v.muted;v.play().catch(()=>{comsom.hidden=false})}
+if(config.video&&!visto()){document.body.classList.add('preso');['scroll','wheel','touchmove'].forEach(t=>addEventListener(t,abrir,{passive:true}))  // com a página presa pode não haver scroll: wheel/touch também abrem
+comsom.onclick=()=>{v.muted=false;v.volume=1;v.play();comsom.hidden=true;track('ViewContent')}
+v.addEventListener('timeupdate',()=>{if(v.duration)barraI.style.width=(100*v.currentTime/v.duration)+'%'})
+v.addEventListener('ended',soltar);v.addEventListener('error',soltar)}
+// portefólio: toca em silêncio quando aparece; toque = som (só um de cada vez)
+const pecas=all('.peca')
+const vis=new IntersectionObserver(es=>es.forEach(e=>{const x=e.target.querySelector('video');if(e.isIntersecting){if(!x.src)x.src=x.dataset.src;x.play().catch(()=>{})}else x.pause()}),{threshold:.6})
+pecas.forEach(b=>{vis.observe(b);b.onclick=()=>{const x=b.querySelector('video'),ligar=x.muted;pecas.forEach(o=>{o.querySelector('video').muted=true;o.classList.remove('som');o.querySelector('span').textContent='🔇'});if(ligar){x.muted=false;x.currentTime=0;x.play();b.classList.add('som');b.querySelector('span').textContent='🔊';v.pause()}}})
+// RGPD: o Pixel só carrega depois de "Aceitar"; a escolha fica guardada
+const CONS='autor_cookies',escolha=(()=>{try{return localStorage.getItem(CONS)}catch{return null}})()
+if(escolha==='sim')ligarPixel()
+else if(!escolha&&config.pixel){document.body.insertAdjacentHTML('beforeend','<div id="cookies" role="dialog" aria-label="Cookies"><p>Usamos cookies de medição (Meta) para saber se os nossos anúncios funcionam. Pode aceitar ou recusar.</p><div class="row"><button class="cta" data-c="sim">Aceitar</button><button class="cta" data-c="nao">Recusar</button></div></div>')
+all('#cookies [data-c]').forEach(b=>b.onclick=()=>{try{localStorage.setItem(CONS,b.dataset.c)}catch{};$('#cookies').remove();if(b.dataset.c==='sim')ligarPixel()})}
