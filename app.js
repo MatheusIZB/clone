@@ -5,7 +5,7 @@ const UTM=new URLSearchParams(location.search),feitos=new Set()
 function ev(e,uma=true){if(!config.supabase||uma&&feitos.has(e))return;feitos.add(e);fetch(config.supabase.url+'/rest/v1/clone_eventos',{method:'POST',keepalive:true,headers:{apikey:config.supabase.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({sessao:SES,evento:e,utm_source:UTM.get('utm_source'),utm_campaign:UTM.get('utm_campaign'),utm_content:UTM.get('utm_content'),referrer:document.referrer.slice(0,200)||null,dispositivo:matchMedia('(pointer:coarse)').matches?'telemovel':'computador'})}).catch(()=>{})}
 ev('visita')
 const wa=m=>'https://wa.me/'+config.whatsapp+'?text='+encodeURIComponent(m)
-all('.direct').forEach(a=>{a.addEventListener('click',()=>{ev('whatsapp_direto');track('Contact')});a.href=wa('Oi, Matheus! Quero entender como o clone digital da Autor funcionaria para o meu negócio.')})
+all('.direct').forEach(a=>{a.addEventListener('click',()=>{ev('whatsapp_direto');track('Contact')});a.href=wa('Olá, Matheus! Quero perceber como o clone digital da Autor funcionaria no meu negócio.')})
 const cover=$('#cover'),v=$('video'),c=$('canvas'),ctx=c.getContext('2d'),pause=$('#pause')
 const ouvir = $('#ouvir')
 function showVsl(active) {
@@ -15,7 +15,7 @@ function showVsl(active) {
 }
 function updateSound() {
   ouvir.hidden = v.hidden || (!v.muted && v.volume > 0)
-  ouvir.textContent = v.paused ? 'Assistir com som' : 'Ativar som'
+  ouvir.textContent = v.paused ? 'Ver com som' : 'Ativar som'
 }
 async function startVsl() {
   v.muted = true
@@ -59,35 +59,36 @@ new IntersectionObserver(([e])=>{visible=e.isIntersecting;motion()}).observe(cov
 pause.onclick=()=>{still=!still;motion()}
 cover.onpointermove=e=>{if(still||e.pointerType!=='mouse')return;let r=cover.getBoundingClientRect();cover.style.transform='rotateY('+((e.clientX-r.left)/r.width-.5)*8+'deg) rotateX('+(0.5-(e.clientY-r.top)/r.height)*6+'deg)'}
 cover.onpointerleave=()=>cover.style.transform=''
-const ideas=[[$('#hook').textContent,$('#bodycopy').textContent,$('#action').textContent],['“Seus clientes pedem a proposta e depois somem?”','Veja se a primeira página explica o problema que você vai resolver. Se ela só apresenta a empresa, comece pela dúvida do cliente.','Qual é a objeção que você mais ouve? Me conte no WhatsApp.'],['“O que levar à primeira consulta com o dentista?”','Vale anotar suas dúvidas e separar os exames que já tem. Assim, você consegue explicar o que mais incomoda e conversar sobre as opções.','Fale com nossa equipe para consultar os horários.'],['“Quer um orçamento de móveis planejados e ainda não tem a planta?”','Uma foto do ambiente e as medidas aproximadas já ajudam a iniciar a conversa. As medidas finais ficam para a visita técnica.','Mande uma foto do seu espaço pelo WhatsApp.']]
+const ideas=[[$('#hook').textContent,$('#bodycopy').textContent,$('#action').textContent],['“Os seus clientes pedem a proposta e depois desaparecem?”','Veja se a primeira página explica o problema que vai resolver. Se só apresenta a empresa, comece pela dúvida do cliente.','Qual é a objeção que mais ouve? Conte-me no WhatsApp.'],['“O que levar à primeira consulta no dentista?”','Vale a pena anotar as dúvidas e juntar os exames que já tem. Assim, consegue explicar o que mais incomoda e conversar sobre as opções.','Fale com a nossa equipa para saber os horários.'],['“Quer um orçamento de móveis por medida e ainda não tem a planta?”','Uma fotografia da divisão e as medidas aproximadas já ajudam a começar a conversa. As medidas finais ficam para a visita técnica.','Envie uma fotografia do seu espaço pelo WhatsApp.']]
 all('#niches button').forEach((b,i)=>b.onclick=()=>{all('#niches button').forEach(e=>e.setAttribute('aria-pressed',e===b));$('#kind').textContent=b.textContent.toUpperCase()+'　 /　 EXEMPLO';['#hook','#bodycopy','#action'].forEach((s,j)=>$(s).textContent=ideas[i][j]);if(!still)$('.script').animate([{opacity:.3,translate:'0 10px'},{opacity:1,translate:'0 0'}],300)})
 const freq=$('#freq')
 function plan(){let n=+freq.value;$('#amount').value=n;$('#total').textContent=n*4+' vídeos em quatro semanas';$('#days').innerHTML=Array.from({length:28},(_,i)=>'<b class="'+((i%7*n)%7<n?'on':'')+'"></b>').join('')}
 plan();freq.oninput=plan
-const dlg=$('dialog'),form=$('form'),panels=all('fieldset:not(#fora)'),fora=$('#fora'),titles=['Conte um pouco sobre você','Seu negócio hoje','Agende sua conversa'],phone=$('#phone'),msg=$('#msg')
-let step=0,previous=''
-function show(n){step=n;fora.hidden=true;$('#next').hidden=false;panels.forEach((e,i)=>e.hidden=n!==i);$('#step').textContent='PROPOSTA　 /　 '+(n+1)+' DE 3';$('progress').value=n+1;$('#title').textContent=titles[n];$('#back').hidden=!n;$('#next').textContent=['Ir para as perguntas →','Ver próximo passo →','Agendar pelo WhatsApp ↗'][n];dlg.scrollTop=0;$('#title').focus({preventScroll:true})}
+const dlg=$('dialog'),form=$('form'),panels=all('fieldset:not(#fora)'),fora=$('#fora'),titles=['Os seus contactos','O seu negócio hoje','Envie pelo WhatsApp'],phone=$('#phone')
+let step=0,msg=''
+function show(n){step=n;fora.hidden=true;$('#next').hidden=false;$('#aceito').hidden=n>0;panels.forEach((e,i)=>e.hidden=n!==i);$('#step').textContent='1.º VÍDEO GRÁTIS　 /　 '+(n+1)+' DE 3';$('progress').value=n+1;$('#title').textContent=titles[n];$('#back').hidden=!n;$('#next').textContent=['Continuar →','Continuar →','Enviar pelo WhatsApp ↗'][n];dlg.scrollTop=0;$('#title').focus({preventScroll:true})}
 all('[data-open]').forEach(b=>b.onclick=()=>{dlg.showModal();show(0);track('InitiateCheckout');ev('form_aberto')})
-$('#close').onclick=()=>dlg.close();$('#back').onclick=()=>show(step-1)
+$('#close').onclick=()=>dlg.close();$('#back').onclick=()=>show(fora.hidden?step-1:step)
 const val=id=>$('#'+id).value.trim()
 phone.oninput=()=>phone.setCustomValidity('')
 form.onsubmit=e=>{
 e.preventDefault()
 if(step===0){let digits=phone.value.replace(/\D/g,'');phone.setCustomValidity((/^(?:351)?9\d{8}$/.test(digits)||/^\d{10,15}$/.test(digits))&&/^[\d ()+.-]+$/.test(phone.value)?'':'Indique o telemóvel (ex.: 912 345 678).')}
-if(step===2)msg.setCustomValidity(msg.value.trim()?'':'Escreva sua mensagem.')
 for(const el of panels[step].elements)if(!el.reportValidity())return
-if(step===2){track('Contact');ev('whatsapp_form');window.open(wa(msg.value.trim()),'_blank','noopener,noreferrer');return}
+if(step===2){track('Contact');ev('whatsapp_form');location.href=wa(msg);return}
 if(step===0){salvar(false,'contato');ev('form_passo2')}
 if(step===1){
-const q=val('clientes')!=='Estou começando agora'&&val('investimento')!=='Até €200'&&val('decisor')!=='Outra pessoa decide'
+const q=val('clientes')!=='Estou a começar agora'
 salvar(q,'completo')
 ev(q?'lead':'fora')
 if(!q){panels.forEach(e=>e.hidden=true);fora.hidden=false;$('#title').textContent='Obrigado, '+val('name').split(' ')[0]+'!';$('#next').hidden=true;$('progress').value=3;return}
 track('Lead')
-let m=['Oi, Matheus! Sou '+val('name')+' e quero agendar a conversa sobre o clone e o meu primeiro vídeo grátis.','Área: '+val('area'),'Clientes por mês: '+val('clientes'),'Faturação: '+val('faturamento'),'Investimento mensal: '+val('investimento'),'Decisão: '+val('decisor'),'Início: '+val('when'),'WhatsApp: '+phone.value,val('email')&&'E-mail: '+val('email'),val('ig')&&'Instagram: '+val('ig')].filter(Boolean).join('\n');if(m!==previous){msg.value=m;previous=m}}
+const dados=['Área: '+val('area'),'Clientes por mês: '+val('clientes'),'Investimento mensal: '+val('investimento'),'Início: '+val('when'),'WhatsApp: '+phone.value.trim()]
+msg=['Olá, Matheus! Sou '+val('name')+' e quero marcar a conversa sobre o clone e o meu primeiro vídeo grátis.',...dados].join('\n')
+$('#resumo').textContent=['Nome: '+val('name'),...dados].join('\n')}
 show(step+1)}
 // 28/12: cada resposta fica guardada (Supabase clone_leads, só INSERT) — tráfego pago mede quem chega e quem qualifica
-function salvar(q,etapa){if(!config.supabase)return;fetch(config.supabase.url+'/rest/v1/clone_leads',{method:'POST',keepalive:true,headers:{apikey:config.supabase.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({etapa,sessao:SES,nome:val('name'),whatsapp:phone.value.trim(),email:val('email')||null,instagram:val('ig')||null,area:val('area'),clientes:val('clientes'),faturamento:val('faturamento'),investimento:val('investimento'),decisor:val('decisor'),quando:val('when'),qualificado:q,origem:(location.search+' '+document.referrer).slice(0,300)})}).catch(()=>{})}
+function salvar(q,etapa){if(!config.supabase)return;fetch(config.supabase.url+'/rest/v1/clone_leads',{method:'POST',keepalive:true,headers:{apikey:config.supabase.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({etapa,sessao:SES,nome:val('name'),whatsapp:phone.value.trim(),email:null,instagram:null,area:val('area'),clientes:val('clientes'),faturamento:null,investimento:val('investimento'),decisor:null,quando:val('when'),qualificado:q,origem:(location.search+' '+document.referrer).slice(0,300)})}).catch(()=>{})}
 function track(ev){window.fbq&&fbq('track',ev)}
 function ligarPixel(){if(!config.pixel||window.fbq)return;!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',config.pixel);fbq('track','PageView')}
 
@@ -109,7 +110,7 @@ pecas.forEach(b=>{vis.observe(b);b.onclick=()=>{const x=b.querySelector('video')
 // RGPD: o Pixel só carrega depois de "Aceitar"; a escolha fica guardada
 const CONS='autor_cookies',escolha=(()=>{try{return localStorage.getItem(CONS)}catch{return null}})()
 if(escolha==='sim')ligarPixel()
-else if(!escolha&&config.pixel){document.body.insertAdjacentHTML('beforeend','<div id="cookies" role="dialog" aria-label="Cookies"><p>Usamos cookies de medição (Meta) para saber se os nossos anúncios funcionam. Pode aceitar ou recusar.</p><div class="row"><button class="cta" data-c="sim">Aceitar</button><button class="cta" data-c="nao">Recusar</button></div></div>')
+else if(!escolha&&config.pixel){document.body.insertAdjacentHTML('beforeend','<div id="cookies" role="dialog" aria-label="Cookies"><p>Usamos cookies da Meta para medir os anúncios.</p><button class="cta" data-c="sim">Aceitar</button><button class="cta" data-c="nao">Recusar</button></div>')
 all('#cookies [data-c]').forEach(b=>b.onclick=()=>{try{localStorage.setItem(CONS,b.dataset.c)}catch{};ev(b.dataset.c==='sim'?'cookies_sim':'cookies_nao');$('#cookies').remove();if(b.dataset.c==='sim')ligarPixel()})}
 // 28/12: "continuar de onde parei" — guarda o ponto da VSL e oferece retomar ao voltar
 const PONTO='autor_vsl_t',retomar=$('#retomar'),mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
