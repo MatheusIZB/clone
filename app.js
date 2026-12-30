@@ -1,6 +1,11 @@
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],config=window.AUTOR
+const SES=(()=>{try{let x=sessionStorage.getItem('autor_s');if(!x){x=Math.random().toString(36).slice(2,12)+Date.now().toString(36);sessionStorage.setItem('autor_s',x)}return x}catch{return 'x'+Date.now().toString(36)}})()
+const UTM=new URLSearchParams(location.search),feitos=new Set()
+// 30/12: funil completo no Supabase (clone_eventos) — cada passo do cliente, por anúncio (utm_content)
+function ev(e,uma=true){if(!config.supabase||uma&&feitos.has(e))return;feitos.add(e);fetch(config.supabase.url+'/rest/v1/clone_eventos',{method:'POST',keepalive:true,headers:{apikey:config.supabase.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({sessao:SES,evento:e,utm_source:UTM.get('utm_source'),utm_campaign:UTM.get('utm_campaign'),utm_content:UTM.get('utm_content'),referrer:document.referrer.slice(0,200)||null,dispositivo:matchMedia('(pointer:coarse)').matches?'telemovel':'computador'})}).catch(()=>{})}
+ev('visita')
 const wa=m=>'https://wa.me/'+config.whatsapp+'?text='+encodeURIComponent(m)
-all('.direct').forEach(a=>a.href=wa('Oi, Matheus! Quero entender como o clone digital da Autor funcionaria para o meu negócio.'))
+all('.direct').forEach(a=>{a.addEventListener('click',()=>{ev('whatsapp_direto');track('Contact')});a.href=wa('Oi, Matheus! Quero entender como o clone digital da Autor funcionaria para o meu negócio.')})
 const cover=$('#cover'),v=$('video'),c=$('canvas'),ctx=c.getContext('2d'),pause=$('#pause')
 const ouvir = $('#ouvir')
 function showVsl(active) {
@@ -62,7 +67,7 @@ plan();freq.oninput=plan
 const dlg=$('dialog'),form=$('form'),panels=all('fieldset:not(#fora)'),fora=$('#fora'),titles=['Conte um pouco sobre você','Seu negócio hoje','Agende sua conversa'],phone=$('#phone'),msg=$('#msg')
 let step=0,previous=''
 function show(n){step=n;fora.hidden=true;$('#next').hidden=false;panels.forEach((e,i)=>e.hidden=n!==i);$('#step').textContent='PROPOSTA　 /　 '+(n+1)+' DE 3';$('progress').value=n+1;$('#title').textContent=titles[n];$('#back').hidden=!n;$('#next').textContent=['Ir para as perguntas →','Ver próximo passo →','Agendar pelo WhatsApp ↗'][n];dlg.scrollTop=0;$('#title').focus({preventScroll:true})}
-all('[data-open]').forEach(b=>b.onclick=()=>{dlg.showModal();show(0);track('InitiateCheckout')})
+all('[data-open]').forEach(b=>b.onclick=()=>{dlg.showModal();show(0);track('InitiateCheckout');ev('form_aberto')})
 $('#close').onclick=()=>dlg.close();$('#back').onclick=()=>show(step-1)
 const val=id=>$('#'+id).value.trim()
 phone.oninput=()=>phone.setCustomValidity('')
@@ -71,16 +76,18 @@ e.preventDefault()
 if(step===0){let digits=phone.value.replace(/\D/g,'');phone.setCustomValidity((/^(?:351)?9\d{8}$/.test(digits)||/^\d{10,15}$/.test(digits))&&/^[\d ()+.-]+$/.test(phone.value)?'':'Indique o telemóvel (ex.: 912 345 678).')}
 if(step===2)msg.setCustomValidity(msg.value.trim()?'':'Escreva sua mensagem.')
 for(const el of panels[step].elements)if(!el.reportValidity())return
-if(step===2){track('Contact');window.open(wa(msg.value.trim()),'_blank','noopener,noreferrer');return}
+if(step===2){track('Contact');ev('whatsapp_form');window.open(wa(msg.value.trim()),'_blank','noopener,noreferrer');return}
+if(step===0){salvar(false,'contato');ev('form_passo2')}
 if(step===1){
 const q=val('clientes')!=='Estou começando agora'&&val('investimento')!=='Até €200'&&val('decisor')!=='Outra pessoa decide'
-salvar(q)
+salvar(q,'completo')
+ev(q?'lead':'fora')
 if(!q){panels.forEach(e=>e.hidden=true);fora.hidden=false;$('#title').textContent='Obrigado, '+val('name').split(' ')[0]+'!';$('#next').hidden=true;$('progress').value=3;return}
 track('Lead')
 let m=['Oi, Matheus! Sou '+val('name')+' e quero agendar a conversa sobre o clone e o meu primeiro vídeo grátis.','Área: '+val('area'),'Clientes por mês: '+val('clientes'),'Faturação: '+val('faturamento'),'Investimento mensal: '+val('investimento'),'Decisão: '+val('decisor'),'Início: '+val('when'),'WhatsApp: '+phone.value,val('email')&&'E-mail: '+val('email'),val('ig')&&'Instagram: '+val('ig')].filter(Boolean).join('\n');if(m!==previous){msg.value=m;previous=m}}
 show(step+1)}
 // 28/12: cada resposta fica guardada (Supabase clone_leads, só INSERT) — tráfego pago mede quem chega e quem qualifica
-function salvar(q){if(!config.supabase)return;fetch(config.supabase.url+'/rest/v1/clone_leads',{method:'POST',keepalive:true,headers:{apikey:config.supabase.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({nome:val('name'),whatsapp:phone.value.trim(),email:val('email')||null,instagram:val('ig')||null,area:val('area'),clientes:val('clientes'),faturamento:val('faturamento'),investimento:val('investimento'),decisor:val('decisor'),quando:val('when'),qualificado:q,origem:(location.search+' '+document.referrer).slice(0,300)})}).catch(()=>{})}
+function salvar(q,etapa){if(!config.supabase)return;fetch(config.supabase.url+'/rest/v1/clone_leads',{method:'POST',keepalive:true,headers:{apikey:config.supabase.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({etapa,sessao:SES,nome:val('name'),whatsapp:phone.value.trim(),email:val('email')||null,instagram:val('ig')||null,area:val('area'),clientes:val('clientes'),faturamento:val('faturamento'),investimento:val('investimento'),decisor:val('decisor'),quando:val('when'),qualificado:q,origem:(location.search+' '+document.referrer).slice(0,300)})}).catch(()=>{})}
 function track(ev){window.fbq&&fbq('track',ev)}
 function ligarPixel(){if(!config.pixel||window.fbq)return;!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',config.pixel);fbq('track','PageView')}
 
@@ -103,7 +110,7 @@ pecas.forEach(b=>{vis.observe(b);b.onclick=()=>{const x=b.querySelector('video')
 const CONS='autor_cookies',escolha=(()=>{try{return localStorage.getItem(CONS)}catch{return null}})()
 if(escolha==='sim')ligarPixel()
 else if(!escolha&&config.pixel){document.body.insertAdjacentHTML('beforeend','<div id="cookies" role="dialog" aria-label="Cookies"><p>Usamos cookies de medição (Meta) para saber se os nossos anúncios funcionam. Pode aceitar ou recusar.</p><div class="row"><button class="cta" data-c="sim">Aceitar</button><button class="cta" data-c="nao">Recusar</button></div></div>')
-all('#cookies [data-c]').forEach(b=>b.onclick=()=>{try{localStorage.setItem(CONS,b.dataset.c)}catch{};$('#cookies').remove();if(b.dataset.c==='sim')ligarPixel()})}
+all('#cookies [data-c]').forEach(b=>b.onclick=()=>{try{localStorage.setItem(CONS,b.dataset.c)}catch{};ev(b.dataset.c==='sim'?'cookies_sim':'cookies_nao');$('#cookies').remove();if(b.dataset.c==='sim')ligarPixel()})}
 // 28/12: "continuar de onde parei" — guarda o ponto da VSL e oferece retomar ao voltar
 const PONTO='autor_vsl_t',retomar=$('#retomar'),mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 let guardado=0;try{guardado=+localStorage.getItem(PONTO)||0}catch{}
@@ -115,3 +122,9 @@ if(guardado>10&&!visto()){$('#continuar').textContent='▶ Continuar de onde par
 $('#continuar').onclick=()=>tocarDe(guardado);$('#reiniciar').onclick=()=>tocarDe(0.01)
 const abrirAntes=abrir;abrir=function(e){abrirAntes(e);if(!im.hidden&&retomar.hidden&&v.muted){retomar.hidden=false;comsom.hidden=true;v.pause()}}
 ;['scroll','wheel','touchmove'].forEach(t=>{removeEventListener(t,abrirAntes);addEventListener(t,abrir,{passive:true})})}
+// 30/12: progresso da VSL e do scroll no funil
+v.addEventListener('play',()=>ev('vsl_play'))
+v.addEventListener('volumechange',()=>{if(!v.muted&&v.volume>0)ev('vsl_som')})
+v.addEventListener('timeupdate',()=>{if(!v.duration)return;const p=v.currentTime/v.duration;[25,50,75].forEach(n=>p>=n/100&&ev('vsl_'+n))})
+v.addEventListener('ended',()=>ev('vsl_100'))
+addEventListener('scroll',()=>{const p=(scrollY+innerHeight)/document.documentElement.scrollHeight;if(p>.5)ev('scroll_50');if(p>.9)ev('scroll_90')},{passive:true})
